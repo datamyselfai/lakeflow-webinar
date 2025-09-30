@@ -1,0 +1,18 @@
+resources:
+  jobs:
+    sqlserver_dab_job:
+      name: sqlserver_dab_job
+
+      trigger:
+        periodic:
+          interval: 1
+          unit: DAYS
+
+      email_notifications:
+        on_failure:
+          - <email-address>
+
+      tasks:
+        - task_key: refresh_pipeline
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.pipeline_sqlserver.id}

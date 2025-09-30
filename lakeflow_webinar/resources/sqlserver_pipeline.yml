@@ -1,0 +1,57 @@
+variables:
+  gateway_name:
+    default: sqlserver-gateway
+  dest_catalog:
+    default: main
+  dest_schema:
+    default: ingest-destination-schema
+
+resources:
+  pipelines:
+    gateway:
+      name: ${var.gateway_name}
+      gateway_definition:
+        connection_name: <sqlserver-connection>
+        gateway_storage_catalog: main
+        gateway_storage_schema: ${var.dest_schema}
+        gateway_storage_name: ${var.gateway_name}
+      target: ${var.dest_schema}
+      catalog: ${var.dest_catalog}
+
+    pipeline_sqlserver:
+      name: sqlserver-ingestion-pipeline
+      ingestion_definition:
+        ingestion_gateway_id: ${resources.pipelines.gateway.id}
+        objects:
+          # --- ingest one table ---
+          - table:
+              source_catalog: test
+              source_schema: ingestion_demo
+              source_table: lineitem
+              destination_catalog: ${var.dest_catalog}
+              destination_schema: ${var.dest_schema}
+
+          # --- whole schema ---
+          - schema:
+              source_catalog: test
+              source_schema: ingestion_whole_schema
+              destination_catalog: ${var.dest_catalog}
+              destination_schema: ${var.dest_schema}
+
+          # --- multi-destination pipelines ---
+          - table:
+              source_schema: <source-schema-1>
+              source_table: <source-table-1>
+              destination_catalog: <target-catalog-1> # Location of this table
+              destination_schema: <target-schema-1> # Location of this table
+          - table:
+              source_schema: <source-schema-2>
+              source_table: <source-table-2>
+              destination_catalog: <target-catalog-2> # Location of this table
+              destination_schema: <target-schema-2> # Location of this table
+              # --- SCD Type 2 ---
+              table_configuration:
+                scd_type: SCD_TYPE_2
+                sequence_by: <sequence-column>
+      target: ${var.dest_schema}
+      catalog: ${var.dest_catalog}
